@@ -1,5 +1,16 @@
 import { useState } from 'react';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+const api = async (path, options = {}) => {
+  const base = API_BASE.replace(/\/$/, '');
+  const url = base ? `${base}${path}` : path;
+  const res = await fetch(url, options);
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error(data?.error || `Request failed: ${res.status}`);
+  return data;
+};
+
 export default function App() {
   const [uploading, setUploading] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -27,16 +38,10 @@ export default function App() {
     setAnswer('');
 
     try {
-      const response = await fetch('/api/upload', {
+      const data = await api('/api/upload', {
         method: 'POST',
         body: formData
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Upload failed');
-      }
 
       setCollectionName(data.collectionName);
       setUploadStatus(`Indexed successfully. Collection: ${data.collectionName}`);
@@ -65,7 +70,7 @@ export default function App() {
     setAnswer('Thinking...');
 
     try {
-      const response = await fetch('/api/ask', {
+      const data = await api('/api/ask', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -75,12 +80,6 @@ export default function App() {
           collectionName
         })
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Question failed');
-      }
 
       setAnswer(data.answer || 'No answer returned.');
     } catch (error) {
